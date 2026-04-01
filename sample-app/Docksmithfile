@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV MESSAGE=default_greeting
+COPY app.py .
+RUN python -c "print('Layer built successfully')"
+CMD ["python", "app.py"]
