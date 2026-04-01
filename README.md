@@ -12,85 +12,88 @@
 
 ---
 
-## 📋 Prerequisites
+## 📖 Docksmith — How to Run
 
-- **OS**: Linux (Uses Linux-specific syscalls like `unshare`, `mount`, and `pivot_root`).
-- **Go**: Version 1.22 or higher.
-- **Docker**: Required only for the initial setup to export a base rootfs (e.g., `python:3.11-slim`).
-- **Tools**: `sha256sum`, `tar`, `jq`, `stat`.
+**Requires**: Docker Desktop installed and running on your Mac/Windows.
 
----
+### Step 1 — Clone / open the project
+```bash
+cd /path/to/docksmith   # navigate to the project folder
+```
 
-## 🛠️ Getting Started
+### Step 2 — Start a Linux container (with project mounted)
+**Mac / Linux (Terminal):**
+```bash
+docker run -it --privileged --rm -v $(pwd):/docksmith ubuntu bash
+```
 
-### 1. Setup the Environment
-Run the setup script to create the necessary directories and import the base Python image:
+**Windows (PowerShell):**
+```powershell
+docker run -it --privileged --rm -v ${PWD}:/docksmith ubuntu bash
+```
+
+**Windows (Command Prompt):**
+```cmd
+docker run -it --privileged --rm -v %cd%:/docksmith ubuntu bash
+```
+
+*You are now inside a Linux shell. All remaining commands run here.*
+
+### Step 3 — Install Go and jq
+```bash
+apt update && apt install -y golang jq docker.io
+```
+
+### Step 4 — Start Docker daemon (needed for setup)
+```bash
+dockerd &
+```
+*Wait ~4 seconds, then press Enter.*
+
+### Step 5 — Build the Docksmith binary
+```bash
+cd /docksmith
+go build -o docksmith .
+```
+
+### Step 6 — Import the base Python image
 ```bash
 chmod +x setup.sh
 ./setup.sh
 ```
-This initializes `~/.docksmith` and populates it with a base layer.
+*Wait for: `Setup complete. docksmith is ready.`*
 
-### 2. Build Docksmith
-Compile the binary:
+### Step 7 — Build the sample app image (cold build)
 ```bash
-go build -o docksmith main.go
+./docksmith build -t myapp ./sample-app
+```
+*All steps should show `[CACHE MISS]`.*
+
+### Step 8 — Run the container
+```bash
+./docksmith run myapp
 ```
 
----
-
-## 📖 Usage
-
-### Build an Image
-Build a new image from a `Docksmithfile`:
+### Step 9 — Warm build (cache hits)
 ```bash
-sudo ./docksmith build -t <image_name:tag> <context_directory>
+./docksmith build -t myapp ./sample-app
 ```
-*Note: `sudo` is required for namespace and mount operations.*
+*COPY and RUN steps should now show `[CACHE HIT]`.*
 
-### Run a Container
-Start an isolated container from an image:
+### Step 10 — Test env override
 ```bash
-sudo ./docksmith run <image_name:tag> [command...] [-e KEY=VALUE]
+./docksmith run -e MESSAGE=hello myapp
 ```
-If no command is provided, it defaults to the `CMD` defined in the image.
 
-### List Images
-View all stored images:
+### Step 11 — List images
 ```bash
 ./docksmith images
 ```
 
-### Remove an Image
-Delete an image from the local registry:
+### Step 12 — Remove image
 ```bash
-./docksmith rmi <image_name:tag>
+./docksmith rmi myapp
 ```
-
----
-
-## 🧪 Example: Sample App
-
-The repository includes a `sample-app` to demonstrate functionality.
-
-1. **Navigate to the sample app**:
-   ```bash
-   cd sample-app
-   ```
-
-2. **Build the image**:
-   ```bash
-   sudo ../docksmith build -t my-python-app:latest .
-   ```
-
-3. **Run the container**:
-   ```bash
-   sudo ../docksmith run my-python-app:latest
-   ```
-   Or override the environment variable:
-   ```bash
-   sudo ../docksmith run my-python-app:latest -e MESSAGE="Hello from Docksmith!"
-   ```
 
 ---
 
